@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>VexoPVP Shop — EU Minecraft Server</title>
+<style>
+  /* ---------- RESET & BASE ---------- */
+  * {box-sizing: border-box;margin:0;padding:0}
+  html,body,#app {height:100%}
+  body{
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    color: #eaeefb;
+    background: #05060a;
+    overflow-y:auto;
+  }
+
+  /* ---------- CANVAS BACKGROUND ---------- */
+  canvas#bgCanvas{
+    position:fixed;inset:0;z-index:-2;
+    width:100%;height:100%;
+    display:block;
+  }
+  .gradient-overlay{
+    position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:linear-gradient(135deg, rgba(99,102,241,0.10), rgba(6,182,212,0.06) 40%, rgba(139,92,246,0.08));
+    mix-blend-mode:screen;
+  }
+
+  /* ---------- LAYOUT ---------- */
+  header{
+    position: sticky; top:0; z-index:40;
+    backdrop-filter: blur(6px);
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-bottom:1px solid rgba(255,255,255,0.03);
+  }
+  .container{max-width:1180px;margin:0 auto;padding:18px;}
+  .header-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:46px;height:46px;border-radius:8px;
+    background:linear-gradient(135deg,#8b5cf6,#06b6d4);
+    box-shadow:0 6px 18px rgba(11,12,36,0.45);
+    display:flex;align-items:center;justify-content:center;font-weight:700;
+  }
+  h1.brand-title{font-size:18px;letter-spacing:-0.4px}
+  p.brand-sub{font-size:12px;color:rgba(234,238,251,0.7);margin-top:2px}
+
+  /* language + cart */
+  .tools{display:flex;align-items:center;gap:10px}
+  .lang-select, .cart-btn{
+    background:rgba(255,255,255,0.03);
+    padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03);
+    color:inherit;display:flex;align-items:center;gap:8px;
+  }
+  select.lang-select{background:transparent;border:0;color:inherit;font-size:14px;outline:none}
+
+  /* ---------- HERO ---------- */
+  .hero{padding:48px 0;display:grid;grid-template-columns:1fr;gap:24px;align-items:center}
+  @media(min-width:900px){ .hero{grid-template-columns:1fr 420px} }
+
+  .hero-left h2{font-size:36px;line-height:1.02;margin-bottom:12px;transform:translateY(0);opacity:1}
+  .hero-sub{color:rgba(234,238,251,0.78);margin-bottom:16px;font-size:15px}
+
+  /* animated highlight */
+  .glow { display:inline-block; padding:4px 8px; border-radius:8px; background: linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)); box-shadow:0 6px 18px rgba(99,102,241,0.12); }
+  .animate-underline {
+    background-image: linear-gradient(90deg, rgba(99,102,241,0.45), rgba(6,182,212,0.45));
+    background-size:200% 100%; background-position:0 100%;
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    animation: slideBg 4s linear infinite;
+  }
+  @keyframes slideBg{0%{background-position:0 100%}50%{background-position:100% 100%}100%{background-position:0 100%}}
+
+  /* ---------- PRODUCTS ---------- */
+  .panel {
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:12px;padding:14px;border:1px solid rgba(255,255,255,0.03);
+    box-shadow: 0 8px 24px rgba(2,6,23,0.5);
+  }
+  .products-grid{display:grid;grid-template-columns:repeat(1,1fr);gap:12px}
+  @media(min-width:700px){ .products-grid{grid-template-columns:repeat(2,1fr)} }
+  .product{
+    display:flex;gap:12px;align-items:center;padding:12px;border-radius:10px;
+    transition:transform .18s ease, box-shadow .18s ease;
+    background:linear-gradient(180deg, rgba(255,255,255,0.015), rgba(255,255,255,0.01));
+  }
+  .product:hover{transform:translateY(-4px);box-shadow:0 10px 30px rgba(2,6,23,0.6)}
+  .thumb{width:86px;height:66px;border-radius:8px;flex-shrink:0;background:linear-gradient(135deg,#8b5cf6,#06b6d4);display:flex;align-items:center;justify-content:center;font-weight:700}
+  .p-info{flex:1}
+  .p-name{font-weight:700}
+  .p-brief{font-size:13px;color:rgba(234,238,251,0.75)}
+  .p-price{font-weight:800;font-size:16px;margin-left:8px}
+
+  .buy-btn{
+    background:linear-gradient(90deg,#6366f1,#06b6d4);
+    border:0;padding:8px 12px;border-radius:8px;color:#07102a;font-weight:700;cursor:pointer;
+  }
+
+  /* ---------- SIDEBAR CART ---------- */
+  .sidebar{position:sticky;top:88px}
+  .cart-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+  .cart-item{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:8px;background:rgba(0,0,0,0.18)}
+  .small{font-size:13px;color:rgba(234,238,251,0.8)}
+
+  /* ---------- FOOTER ---------- */
+  footer{margin-top:40px;padding:28px 0;color:rgba(234,238,251,0.7);font-size:13px;text-align:center}
+
+  /* ---------- TINY ANIMATIONS ---------- */
+  .pulse { animation: pulse 2.8s ease-in-out infinite; }
+  @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.03)}100%{transform:scale(1)}}
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+<div class="gradient-overlay"></div>
+
+<header>
+  <div class="container header-row">
+    <div class="brand">
+      <div class="logo">V</div>
+      <div>
+        <h1 class="brand-title">VexoPVP <span style="font-weight:600;color:rgba(234,238,251,0.8)">Shop</span></h1>
+        <p class="brand-sub" id="brand-sub">Rámy, výhody a balíčky — rychlé doručení pro celou EU</p>
+      </div>
+    </div>
+
+    <div class="tools">
+      <div class="panel" style="display:flex;align-items:center;gap:6px">
+        <select id="lang" class="lang-select" aria-label="Language">
+          <option value="en">EN</option>
+          <option value="cs" selected>CS</option>
+          <option value="de">DE</option>
+          <option value="fr">FR</option>
+          <option value="es">ES</option>
+        </select>
+        <div style="width:1px;height:28px;background:rgba(255,255,255,0.03)"></div>
+        <button id="cartBtn" class="cart-btn">Košík (<span id="cartCount">0</span>)</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="app">
+  <div class="container">
+    <section class="hero">
+      <div class="hero-left">
+        <h2 id="mainTitle" class="pulse">VexoPVP Shop — EU Minecraft Server</h2>
+        <p id="mainSubtitle" class="hero-sub">Rámy, výhody a balíčky — rychlé doručení pro celou EU</p>
+
+        <div style="display:flex;gap:12px;margin-top:14px;align-items:center">
+          <button class="buy-btn" onclick="scrollToShop()">Přejít do obchodu</button>
+          <div class="glow" style="padding:8px 10px;font-size:13px">
+            <span class="animate-underline" id="fastDelivery">Okamžité doručení přes příkaz ve hře</span>
+          </div>
+        </div>
+
+        <div style="margin-top:20px" class="panel">
+          <strong id="featuresTitle">Funkce</strong>
+          <ul id="featuresList" style="margin-top:8px;list-style:none;display:flex;flex-direction:column;gap:6px">
+            <li class="small">• Okamžité doručení přes příkaz ve hře</li>
+            <li class="small">• Platební možnosti vhodné pro Evropu</li>
+            <li class="small">• Podpora 24/7 a řešení sporů</li>
+          </ul>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="panel">
+          <strong id="cartTitle">Košík</strong>
+          <div class="cart-list" id="cartList">
+            <div class="small" style="opacity:0.6">Žádné položky</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+            <div class="small">Celkem:</div>
+            <div style="font-weight:800" id="cartTotal">0.00 €</div>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px">
+            <button class="buy-btn" onclick="checkout()">Zaplatit</button>
+            <button class="panel" onclick="clearCart()" style="cursor:pointer">Vyprázdnit</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section id="shop" style="margin-top:22px">
+      <div style="display:flex;gap:16px;align-items:center;margin-bottom:12px">
+        <h3 style="font-size:18px">Produkty</h3>
+        <div style="color:rgba(234,238,251,0.7);font-size:14px">Ceny v EUR • Dodání automatické</div>
+      </div>
+
+      <div class="products-grid" id="productsGrid">
+        <!-- produkty se vyplní JS -->
+      </div>
+    </section>
+
+    <footer>
+      <div style="max-width:900px;margin:0 auto">
+        <div>© VexoPVP — Oficiální obchod serveru • Pro EU hráče</div>
+        <div style="margin-top:8px;color:rgba(234,238,251,0.55)">Tip: uprav si produkty v sekci <code>PRODUCTS</code> v JavaScriptu</div>
+      </div>
+    </footer>
+  </div>
+</main>
+
+<script>
+/* ---------- DATA: Přeložení a produkty (upravit dle potřeby) ---------- */
+const TRANSLATIONS = {
+  en: {
+    title: "VexoPVP Shop — EU Minecraft Server",
+    subtitle: "Ranks, perks & bundles — fast delivery for the whole EU",
+    features: [
+      "Immediate delivery via in-game command",
+      "European-friendly payment options",
+      "24/7 support and dispute resolution"
+    ],
+    buy: "Buy",
+    cart: "Cart",
+    emptyCart: "No items",
+    checkout: "Checkout",
+    total: "Total"
+  },
+  cs: {
+    title: "VexoPVP Obchod — EU Minecraft Server",
+    subtitle: "Rámy, výhody a balíčky — rychlé doručení pro celou EU",
+    features: [
+      "Okamžité doručení přes příkaz ve hře",
+      "Platební možnosti vhodné pro Evropu",
+      "Podpora 24/7 a řešení sporů"
+    ],
+    buy: "Koupit",
+    cart: "Košík",
+    emptyCart: "Žádné položky",
+    checkout: "Zaplatit",
+    total: "Celkem"
+  },
+  de: {
+    title: "VexoPVP Shop — EU Minecraft Server",
+    subtitle: "Ränge, Extras & Bundles — schnelle Lieferung für ganz EU",
+    features: [
+      "Sofortige Lieferung per Ingame-Befehl",
+      "EU-freundliche Zahlungsoptionen",
+      "24/7 Support und Streitbeilegung"
+    ],
+    buy: "Kaufen",
+    cart: "Warenkorb",
+    emptyCart: "Keine Artikel",
+    checkout: "Bezahlen",
+    total: "Insgesamt"
+  },
+  fr: {
+    title: "VexoPVP Boutique — Serveur Minecraft EU",
+    subtitle: "Grades, avantages & packs — livraison rapide pour toute l'UE",
+    features: [
+      "Livraison immédiate via commande en jeu",
+      "Options de paiement adaptées à l'Europe",
+      "Support 24/7 et résolution des litiges"
+    ],
+    buy: "Acheter",
+    cart: "Panier",
+    emptyCart: "Aucun article",
+    checkout: "Payer",
+    total: "Total"
+  },
+  es: {
+    title: "Tienda VexoPVP — Servidor Minecraft EU",
+    subtitle: "Ranks, ventajas y packs — entrega rápida para toda la UE",
+    features: [
+      "Entrega inmediata mediante comando en juego",
+      "Métodos de pago adaptados a Europa",
+      "Soporte 24/7 y resolución de disputas"
+    ],
+    buy: "Comprar",
+    cart: "Carrito",
+    emptyCart: "Sin artículos",
+    checkout: "Pagar",
+    total: "Total"
+  }
+};
+
+const PRODUCTS = [
+  {
+    id: "rank_vip",
+    price: 4.99,
+    name: { en:"VIP Rank", cs:"Rang VIP", de:"VIP Rang", fr:"Grade VIP", es:"Rango VIP" },
+    brief: { en:"Extra kit + nickname color", cs:"Extra kit + barva nicku", de:"Extra Kit + Nickcolor", fr:"Kit bonus + couleur du pseudo", es:"Kit extra + color de nick" }
+  },
+  {
+    id: "bundle_builder",
+    price: 9.99,
+    name: { en:"Builder Bundle", cs:"Builder Balíček", de:"Builder Bundle", fr:"Pack Builder", es:"Paquete Builder" },
+    brief: { en:"World edit tools + extra claims", cs:"Nástroje + více claimů", de:"World edit + mehr Claims", fr:"Outils de construction + claims", es:"Herramientas + más claims" }
+  },
+  {
+    id: "map_boost",
+    price: 2.49,
+    name: { en:"Map Boost", cs:"Boost mapy", de:"Map Boost", fr:"Boost de map", es:"Impulso de mapa" },
+    brief: { en:"Temporary XP & money boost", cs:"Dočasný boost XP a peněz", de:"Zeitlicher XP & Geld Boost", fr:"Boost temporaire XP & monnaie", es:"Boost temporal XP y dinero" }
+  }
+];
+
+/* ---------- STATE ---------- */
+let state = {
+  lang: 'cs',
+  cart: []
+};
+
+/* ---------- DOM refs ---------- */
+const langSelect = document.getElementById('lang');
+const mainTitle = document.getElementById('mainTitle');
+const mainSubtitle = document.getElementById('mainSubtitle');
+const featuresList = document.getElementById('featuresList');
+const productsGrid = document.getElementById('productsGrid');
+const cartList = document.getElementById('cartList');
+const cartCount = document.getElementById('cartCount');
+const cartTotal = document.getElementById('cartTotal');
+const brandSub = document.getElementById('brand-sub');
+const cartBtn = document.getElementById('cartBtn');
+
+/* ---------- I18N: render all texts ---------- */
+function renderTexts(){
+  const t = TRANSLATIONS[state.lang];
+  mainTitle.textContent = t.title;
+  mainSubtitle.textContent = t.subtitle;
+  brandSub.textContent = t.subtitle;
+  // features
+  featuresList.innerHTML = '';
+  t.features.forEach(f => {
+    const li = document.createElement('li');
+    li.className = 'small';
+    li.textContent = '• ' + f;
+    featuresList.appendChild(li);
+  });
+  // cart title and buttons
+  document.getElementById('cartTitle').textContent = t.cart;
+  document.querySelector('#cartBtn').textContent = `${t.cart} (${state.cart.length})`;
+  document.querySelector('#cartCount').textContent = state.cart.length;
+  // products grid labels are in product rendering
+}
+
+/* ---------- PRODUCTS: render grid ---------- */
+function renderProducts(){
+  productsGrid.innerHTML = '';
+  PRODUCTS.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'product';
+    card.innerHTML = `
+      <div class="thumb">${p.name[state.lang].split(' ')[0].substring(0,2).toUpperCase()}</div>
+      <div class="p-info">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+          <div>
+            <div class="p-name">${p.name[state.lang]}</div>
+            <div class="p-brief">${p.brief[state.lang]}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="p-price">${p.price.toFixed(2)} €</div>
+            <div style="margin-top:8px"><button class="buy-btn" onclick="addToCart('${p.id}')">${TRANSLATIONS[state.lang].buy}</button></div>
+          </div>
+        </div>
+      </div>
+    `;
+    productsGrid.appendChild(card);
+  });
+}
+
+/* ---------- CART ---------- */
+function addToCart(productId){
+  const p = PRODUCTS.find(x => x.id === productId);
+  if(!p) return;
+  state.cart.push({...p});
+  updateCartUI();
+  // krátká vizuální notifikace
+  cartBtn.classList.add('pulse');
+  setTimeout(()=>cartBtn.classList.remove('pulse'),650);
+}
+
+function updateCartUI(){
+  cartList.innerHTML = '';
+  if(state.cart.length === 0){
+    const el = document.createElement('div');
+    el.className = 'small';
+    el.style.opacity = '0.6';
+    el.textContent = TRANSLATIONS[state.lang].emptyCart;
+    cartList.appendChild(el);
+  } else {
+    state.cart.forEach((it, idx) => {
+      const ci = document.createElement('div');
+      ci.className = 'cart-item';
+      ci.innerHTML = `
+        <div>${it.name[state.lang]} <div style="font-size:12px;color:rgba(234,238,251,0.65)">${it.brief[state.lang]}</div></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="font-weight:800">${it.price.toFixed(2)} €</div>
+          <button onclick="removeFromCart(${idx})" style="background:transparent;border:0;color:rgba(234,238,251,0.7);cursor:pointer">✕</button>
+        </div>
+      `;
+      cartList.appendChild(ci);
+    });
+  }
+  cartCount.textContent = state.cart.length;
+  cartTotal.textContent = state.cart.reduce((s,x)=>s+x.price,0).toFixed(2) + ' €';
+  cartBtn.textContent = `${TRANSLATIONS[state.lang].cart} (${state.cart.length})`;
+}
+
+function removeFromCart(index){
+  state.cart.splice(index,1);
+  updateCartUI();
+}
+
+function clearCart(){
+  state.cart = [];
+  updateCartUI();
+}
+
+function checkout(){
+  if(state.cart.length === 0){
+    alert(TRANSLATIONS[state.lang].emptyCart);
+    return;
+  }
+  // Zde by šla přidat integrace na platební bránu (PayPal / Stripe / Coinbase Commerce etc.)
+  // Pro demo pouze simulujeme objednávku.
+  alert(`Simulace platby: ${state.cart.length} položek — ${state.cart.reduce((s,x)=>s+x.price,0).toFixed(2)} €`);
+  clearCart();
+}
+
+/* ---------- LANG CHANGE ---------- */
+langSelect.addEventListener('change', e=>{
+  state.lang = e.target.value;
+  renderAll();
+});
+
+function renderAll(){
+  renderTexts();
+  renderProducts();
+  updateCartUI();
+}
+
+/* ---------- UTIL ---------- */
+function scrollToShop(){ document.getElementById('shop').scrollIntoView({behavior:'smooth'}) }
+
+/* ---------- INIT ---------- */
+renderAll();
+
+/* ---------- BACKGROUND CANVAS: particles + wave ---------- */
+(function bgCanvas(){
+  const canvas = document.getElementById('bgCanvas');
+  const ctx = canvas.getContext('2d');
+  let w = canvas.width = innerWidth;
+  let h = canvas.height = innerHeight;
+  let particles = [];
+  const PCOUNT = Math.max(18, Math.floor((w*h)/90000));
+  for(let i=0;i<PCOUNT;i++){
+    particles.push({
+      x: Math.random()*w,
+      y: Math.random()*h,
+      r: Math.random()*1.6+0.4,
+      dx: (Math.random()-0.5)*0.6,
+      dy: (Math.random()-0.5)*0.6
+    });
+  }
+  function resize(){ w=canvas.width=innerWidth; h=canvas.height=innerHeight; }
+  addEventListener('resize',resize);
+
+  let t = 0;
+  function frame(){
+    t += 0.016;
+    ctx.clearRect(0,0,w,h);
+    // gradient
+    const g = ctx.createLinearGradient(0,0,w,h);
+    g.addColorStop(0, 'rgba(68,32,214,0.18)');
+    g.addColorStop(0.5, 'rgba(6,182,212,0.12)');
+    g.addColorStop(1, 'rgba(99,102,241,0.14)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,w,h);
+
+    // soft waves
+    ctx.beginPath();
+    ctx.moveTo(0, h*0.7);
+    for(let i=0;i<=w;i+=20){
+      ctx.lineTo(i, h*0.7 + Math.sin((i/160) + t)*40);
+    }
+    ctx.lineTo(w,h); ctx.lineTo(0,h);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(4,6,14,0.18)';
+    ctx.fill();
+
+    // particles
+    for(let p of particles){
+      p.x += p.dx;
+      p.y += p.dy;
+      if(p.x < -10) p.x = w+10;
+      if(p.x > w+10) p.x = -10;
+      if(p.y < -10) p.y = h+10;
+      if(p.y > h+10) p.y = -10;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.fill();
+    }
+
+    // lines
+    for(let i=0;i<particles.length;i++){
+      for(let j=i+1;j<particles.length;j++){
+        const a=particles[i], b=particles[j];
+        const dx=a.x-b.x, dy=a.y-b.y;
+        const dist=Math.sqrt(dx*dx+dy*dy);
+        if(dist < 100){
+          ctx.beginPath();
+          ctx.moveTo(a.x,a.y);
+          ctx.lineTo(b.x,b.y);
+          ctx.strokeStyle = 'rgba(255,255,255,' + (0.02 * (1 - dist/100)) + ')';
+          ctx.lineWidth = 0.6;
+          ctx.stroke();
+        }
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+  frame();
+})();
+
+/* ---------- small accessibility / keyboard shortcuts ---------- */
+document.addEventListener('keydown', e=>{
+  if(e.key === 'l' && (e.ctrlKey || e.metaKey)){ // Ctrl+L: switch language (cycle)
+    e.preventDefault();
+    const langs = ['en','cs','de','fr','es'];
+    let i = langs.indexOf(state.lang);
+    state.lang = langs[(i+1)%langs.length];
+    langSelect.value = state.lang;
+    renderAll();
+  }
+});
+</script>
+</body>
+</html>
